@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多股行情对比面板</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f5f5f7; color: #1d1d1f; font-size: 13px; }
+  .header { background: #fff; border-bottom: 0.5px solid #e0e0e0; padding: 16px 24px; display: flex; align-items: center; gap: 16px; }
+  .header-title { font-size: 20px; font-weight: 500; }
+  .header-sub { font-size: 13px; color: #666; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 20px 24px; }
+
+  .section-card { background: #fff; border-radius: 10px; border: 0.5px solid #e0e0e0; padding: 16px 20px; margin-bottom: 16px; }
+  .section-title { font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+  .section-desc { font-size: 12px; color: #888; margin-bottom: 8px; }
+
+  .compare-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .compare-table th { text-align: left; padding: 8px 10px; border-bottom: 1.5px solid #e0e0e0; color: #888; font-weight: 400; font-size: 12px; }
+  .compare-table td { padding: 10px; border-bottom: 0.5px solid #f0f0f0; }
+  .compare-table tr:hover { background: #fafafa; }
+  .stock-name { font-weight: 500; }
+  .badge { background: #e8f3ff; color: #1a6dcc; border-radius: 4px; padding: 2px 8px; font-size: 12px; margin-left: 4px; }
+  .up { color: #e3302f; }
+  .down { color: #16a34a; }
+  .neutral { color: #1d1d1f; }
+  .currency-tag { font-size: 11px; color: #aaa; }
+
+  #trend-chart { width: 100%; height: 360px; }
+
+  .tab-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab-btn { border: 0.5px solid #e0e0e0; background: transparent; border-radius: 6px; padding: 6px 14px; font-size: 13px; cursor: pointer; color: #555; transition: all 0.15s; }
+  .tab-btn:hover { background: #f5f5f7; }
+  .tab-btn.active { background: #1a6dcc; color: #fff; border-color: #1a6dcc; }
+
+  .period-btns { display: flex; gap: 6px; }
+  .period-btn { border: 0.5px solid #e0e0e0; background: transparent; border-radius: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer; color: #555; }
+  .period-btn.active { background: #1a6dcc; color: #fff; border-color: #1a6dcc; }
+
+  #detail-kline { width: 100%; height: 380px; }
+  #detail-volume { width: 100%; height: 180px; }
+
+  .chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+
+  .footer { text-align: center; color: #aaa; font-size: 11px; padding: 16px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">多股行情对比面板</div>
+    <div class="header-sub" id="data-range">__ADJ_LABEL__</div>
+  </div>
+  <div style="margin-left:auto; font-size:12px; color:#aaa;" id="update-time"></div>
+</div>
+
+<div class="container">
+
+  <div class="section-card">
+    <div class="section-title">对比指标总览</div>
+    <div class="section-desc">近一年日线数据汇总 · 红涨绿跌</div>
+    <table class="compare-table" id="compare-table">
+      <thead>
+        <tr>
+          <th>股票名称</th>
+          <th>代码</th>
+          <th>市场</th>
+          <th>板块</th>
+          <th>最新收盘价</th>
+          <th>最新涨跌幅</th>
+          <th>区间涨跌幅</th>
+          <th>年最高</th>
+          <th>年最低</th>
+          <th>交易日数</th>
+          <th>日均成交量</th>
+        </tr>
+      </thead>
+      <tbody id="compare-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="section-card">
+    <div class="chart-header">
+      <div>
+        <div class="section-title">归一化价格走势对比</div>
+        <div class="section-desc">所有股票以首日收盘价=100 为基准 · 消除币种差异</div>
+      </div>
+    </div>
+    <div id="trend-chart"></div>
+  </div>
+
+  <div class="section-card">
+    <div class="chart-header">
+      <div>
+        <div class="section-title">个股详情</div>
+        <div class="section-desc">点击标签切换股票 · K线图 + 成交量</div>
+      </div>
+      <div class="period-btns">
+        <button class="period-btn active" onclick="setDetailPeriod('all', this)">全部</button>
+        <button class="period-btn" onclick="setDetailPeriod('6m', this)">近6月</button>
+        <button class="period-btn" onclick="setDetailPeriod('3m', this)">近3月</button>
+        <button class="period-btn" onclick="setDetailPeriod('1m', this)">近1月</button>
+      </div>
+    </div>
+    <div class="tab-bar" id="tab-bar"></div>
+    <div id="detail-kline"></div>
+    <div id="detail-volume"></div>
+  </div>
+
+</div>
+
+<div class="footer">数据来源：Tushare · 仅供学习分析，不构成投资建议</div>
+
+<script>
+const ALL_STOCK_DATA = __ALL_STOCK_DATA__;
+const ADJ_LABEL = "__ADJ_LABEL__";
+
+const STOCK_COLORS = ['#e3302f', '#185FA5', '#0F6E56', '#BA7517', '#993556', '#534AB7'];
+const UP_COLOR = '#e3302f';
+const DOWN_COLOR = '#16a34a';
+
+let stockIds = Object.keys(ALL_STOCK_DATA);
+let currentStockId = stockIds[0];
+let currentPeriod = 'all';
+let trendChart, detailKChart, detailVChart;
+
+function init() {
+  trendChart = echarts.init(document.getElementById('trend-chart'));
+  detailKChart = echarts.init(document.getElementById('detail-kline'));
+  detailVChart = echarts.init(document.getElementById('detail-volume'));
+  window.addEventListener('resize', () => { trendChart.resize(); detailKChart.resize(); detailVChart.resize(); });
+
+  renderCompareTable();
+  renderTabs();
+  renderTrendChart();
+  renderDetailCharts();
+  updateHeader();
+}
+
+function updateHeader() {
+  const firstStock = ALL_STOCK_DATA[stockIds[0]];
+  if (!firstStock || !firstStock.data || firstStock.data.length === 0) return;
+  const data = firstStock.data;
+  const minDate = data[0].trade_date;
+  const maxDate = data[data.length - 1].trade_date;
+  document.getElementById('data-range').textContent = minDate + ' ~ ' + maxDate + ' · ' + ADJ_LABEL;
+  document.getElementById('update-time').textContent = '数据更新：' + new Date().toLocaleDateString('zh-CN');
+}
+
+function renderCompareTable() {
+  const tbody = document.getElementById('compare-tbody');
+  let html = '';
+  let colorIdx = 0;
+
+  stockIds.forEach(id => {
+    const stock = ALL_STOCK_DATA[id];
+    const data = stock.data;
+    if (!data || data.length === 0) return;
+    const meta = stock.meta;
+    const last = data[data.length - 1];
+    const first = data[0];
+    const pct = +last.pct_chg;
+    const rangePct = ((+last.close / +first.close - 1) * 100);
+    const high = Math.max(...data.map(d => +d.high));
+    const low = Math.min(...data.map(d => +d.low));
+    const avgVol = (data.reduce((s, d) => s + (+d.vol), 0) / data.length / 100).toFixed(1);
+    const pctCls = pct >= 0 ? 'up' : 'down';
+    const rangeCls = rangePct >= 0 ? 'up' : 'down';
+    const curSymbol = meta.currency === 'HKD' ? '港币' : '元';
+    const color = STOCK_COLORS[colorIdx % STOCK_COLORS.length];
+    colorIdx++;
+
+    html += '<tr>' +
+      '<td class="stock-name"><span style="color:' + color + ';">●</span> ' + meta.name + '</td>' +
+      '<td><span class="badge">' + meta.code + '</span></td>' +
+      '<td>' + meta.market + '</td>' +
+      '<td>' + meta.sector + '</td>' +
+      '<td>' + (+last.close).toFixed(2) + ' <span class="currency-tag">' + curSymbol + '</span></td>' +
+      '<td class="' + pctCls + '">' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%</td>' +
+      '<td class="' + rangeCls + '">' + (rangePct >= 0 ? '+' : '') + rangePct.toFixed(2) + '%</td>' +
+      '<td>' + high.toFixed(2) + '</td>' +
+      '<td>' + low.toFixed(2) + '</td>' +
+      '<td>' + data.length + '</td>' +
+      '<td>' + avgVol + ' 万手</td>' +
+      '</tr>';
+  });
+
+  tbody.innerHTML = html;
+}
+
+function renderTabs() {
+  const tabBar = document.getElementById('tab-bar');
+  let html = '';
+  stockIds.forEach((id, i) => {
+    const stock = ALL_STOCK_DATA[id];
+    const label = stock.meta.name + ' ' + stock.meta.code;
+    const cls = id === currentStockId ? 'tab-btn active' : 'tab-btn';
+    html += '<button class="' + cls + '" onclick="switchStock(\'' + id + '\')">' + label + '</button>';
+  });
+  tabBar.innerHTML = html;
+}
+
+function switchStock(id) {
+  currentStockId = id;
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', stockIds[i] === id);
+  });
+  renderDetailCharts();
+}
+
+function renderTrendChart() {
+  let allDates = new Set();
+  stockIds.forEach(id => {
+    const data = ALL_STOCK_DATA[id].data;
+    if (data) data.forEach(d => allDates.add(d.trade_date));
+  });
+  const sortedDates = Array.from(allDates).sort();
+
+  let series = [];
+  let colorIdx = 0;
+  stockIds.forEach(id => {
+    const stock = ALL_STOCK_DATA[id];
+    const data = stock.data;
+    if (!data || data.length === 0) return;
+    const base = +data[0].close;
+    const dataMap = {};
+    data.forEach(d => { dataMap[d.trade_date] = +d.close; });
+
+    let prevVal = null;
+    const normData = sortedDates.map(date => {
+      if (dataMap[date] !== undefined) {
+        prevVal = (dataMap[date] / base * 100);
+        return prevVal;
+      }
+      return prevVal !== null ? prevVal : null;
+    });
+
+    const color = STOCK_COLORS[colorIdx % STOCK_COLORS.length];
+    colorIdx++;
+    series.push({
+      name: stock.meta.name + ' ' + stock.meta.code,
+      type: 'line',
+      data: normData,
+      smooth: false,
+      symbol: 'none',
+      lineStyle: { width: 1.8, color: color },
+      itemStyle: { color: color }
+    });
+  });
+
+  const option = {
+    animation: false,
+    tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+    legend: { top: 4, textStyle: { fontSize: 12 } },
+    grid: { left: 60, right: 20, top: 40, bottom: 60 },
+    xAxis: {
+      type: 'category',
+      data: sortedDates,
+      axisLabel: { fontSize: 11, color: '#888', rotate: 30 },
+      axisLine: { lineStyle: { color: '#e0e0e0' } },
+      axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      scale: true,
+      splitLine: { lineStyle: { color: '#f0f0f0', type: 'dashed' } },
+      axisLabel: { fontSize: 11, color: '#888', formatter: v => v.toFixed(0) }
+    },
+    dataZoom: [
+      { type: 'inside', start: 0, end: 100 },
+      { type: 'slider', height: 24, bottom: 8, borderColor: '#e0e0e0', fillerColor: 'rgba(26,109,204,0.1)', handleStyle: { color: '#1a6dcc' } }
+    ],
+    series: series
+  };
+
+  trendChart.setOption(option);
+}
+
+function getDetailData() {
+  const stock = ALL_STOCK_DATA[currentStockId];
+  if (!stock || !stock.data) return [];
+  const data = stock.data;
+  if (currentPeriod === 'all') return data;
+  const days = currentPeriod === '6m' ? 126 : currentPeriod === '3m' ? 63 : 21;
+  return data.slice(-days);
+}
+
+function renderDetailCharts() {
+  const data = getDetailData();
+  if (data.length === 0) return;
+
+  const dates = data.map(d => d.trade_date);
+  const kline = data.map(d => [+d.open, +d.close, +d.low, +d.high]);
+  const vol = data.map(d => (+d.vol / 100).toFixed(0));
+  const pct = data.map(d => +d.pct_chg);
+
+  const klineOption = {
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'cross' },
+      formatter: (params) => {
+        const d = params[0];
+        if (!d) return '';
+        const o = d.data[0], c = d.data[1], l = d.data[2], h = d.data[3];
+        const change = c - o;
+        const color = change >= 0 ? UP_COLOR : DOWN_COLOR;
+        return '<b>' + d.name + '</b><br/>' +
+          '开盘：' + (+o).toFixed(2) + '<br/>' +
+          '收盘：<span style="color:' + color + ';font-weight:500">' + (+c).toFixed(2) + '</span><br/>' +
+          '最低：' + (+l).toFixed(2) + '<br/>' +
+          '最高：' + (+h).toFixed(2) + '<br/>' +
+          '涨跌：<span style="color:' + color + '">' + (change >= 0 ? '+' : '') + change.toFixed(2) + '</span>';
+      }
+    },
+    grid: { left: 60, right: 20, top: 16, bottom: 50 },
+    xAxis: {
+      type: 'category', data: dates,
+      axisLabel: { fontSize: 11, color: '#888', rotate: 30 },
+      axisLine: { lineStyle: { color: '#e0e0e0' } },
+      axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value', scale: true,
+      splitLine: { lineStyle: { color: '#f0f0f0', type: 'dashed' } },
+      axisLabel: { fontSize: 11, color: '#888', formatter: v => v.toFixed(2) }
+    },
+    dataZoom: [
+      { type: 'inside', start: 0, end: 100 },
+      { type: 'slider', height: 20, bottom: 6, borderColor: '#e0e0e0', fillerColor: 'rgba(26,109,204,0.1)', handleStyle: { color: '#1a6dcc' } }
+    ],
+    series: [{
+      type: 'candlestick', data: kline,
+      itemStyle: { color: UP_COLOR, color0: DOWN_COLOR, borderColor: UP_COLOR, borderColor0: DOWN_COLOR }
+    }]
+  };
+
+  const volColors = vol.map((_, i) => pct[i] >= 0 ? UP_COLOR : DOWN_COLOR);
+  const volOption = {
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      formatter: params => {
+        const d = params[0];
+        if (!d) return '';
+        return '<b>' + d.name + '</b><br/>成交量：' + (+d.data) + ' 万手';
+      }
+    },
+    grid: { left: 60, right: 20, top: 12, bottom: 30 },
+    xAxis: {
+      type: 'category', data: dates,
+      axisLabel: { fontSize: 10, color: '#aaa', rotate: 30 },
+      axisLine: { lineStyle: { color: '#e0e0e0' } },
+      axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: '#f0f0f0', type: 'dashed' } },
+      axisLabel: { fontSize: 11, color: '#888' }
+    },
+    series: [{
+      type: 'bar',
+      data: vol.map((v, i) => ({ value: v, itemStyle: { color: volColors[i] } })),
+      barMaxWidth: 8
+    }]
+  };
+
+  detailKChart.setOption(klineOption, true);
+  detailVChart.setOption(volOption, true);
+}
+
+function setDetailPeriod(p, btn) {
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentPeriod = p;
+  renderDetailCharts();
+}
+
+init();
+</script>
+</body>
+</html>

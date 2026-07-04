@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__STOCK_NAME__(__STOCK_CODE_SHORT__) 股票行情面板</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f5f5f7; color: #1d1d1f; font-size: 13px; }
+  .header { background: #fff; border-bottom: 0.5px solid #e0e0e0; padding: 16px 24px; display: flex; align-items: center; gap: 16px; }
+  .header-title { font-size: 20px; font-weight: 500; }
+  .header-sub { font-size: 13px; color: #666; }
+  .badge { background: #e8f3ff; color: #1a6dcc; border-radius: 4px; padding: 2px 8px; font-size: 12px; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 20px 24px; }
+  .metrics-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .metric-card { background: #fff; border-radius: 10px; border: 0.5px solid #e0e0e0; padding: 14px 16px; }
+  .metric-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+  .metric-value { font-size: 22px; font-weight: 500; }
+  .metric-value.up { color: #e3302f; }
+  .metric-value.down { color: #16a34a; }
+  .metric-value.neutral { color: #1d1d1f; }
+  .metric-sub { font-size: 12px; margin-top: 2px; }
+  .metric-sub.up { color: #e3302f; }
+  .metric-sub.down { color: #16a34a; }
+  .chart-card { background: #fff; border-radius: 10px; border: 0.5px solid #e0e0e0; padding: 16px 20px; margin-bottom: 16px; }
+  .chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .chart-title { font-size: 14px; font-weight: 500; }
+  .chart-desc { font-size: 12px; color: #888; }
+  .period-btns { display: flex; gap: 6px; }
+  .period-btn { border: 0.5px solid #e0e0e0; background: transparent; border-radius: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer; color: #555; }
+  .period-btn.active { background: #1a6dcc; color: #fff; border-color: #1a6dcc; }
+  #kline-chart { width: 100%; height: 420px; }
+  #volume-chart { width: 100%; height: 200px; }
+  .footer { text-align: center; color: #aaa; font-size: 11px; padding: 16px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">__STOCK_NAME__ <span class="badge">__STOCK_CODE__</span></div>
+    <div class="header-sub" id="data-range">__STOCK_ADJ_LABEL__</div>
+  </div>
+  <div style="margin-left:auto; font-size:12px; color:#aaa;" id="update-time"></div>
+</div>
+
+<div class="container">
+  <div class="metrics-row" id="metrics-row">
+    <div class="metric-card">
+      <div class="metric-label">最新收盘价</div>
+      <div class="metric-value up" id="m-close">--</div>
+      <div class="metric-sub up" id="m-pct">--</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">近一年最高</div>
+      <div class="metric-value neutral" id="m-high">--</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">近一年最低</div>
+      <div class="metric-value neutral" id="m-low">--</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">最新成交量</div>
+      <div class="metric-value neutral" id="m-vol">--</div>
+      <div class="metric-sub neutral" style="color:#888">万手</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">交易日数</div>
+      <div class="metric-value neutral" id="m-days">--</div>
+      <div class="metric-sub neutral" style="color:#888">个交易日</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">K 线图（日线）</div>
+        <div class="chart-desc">开盘、收盘、最高、最低价 · 红涨绿跌</div>
+      </div>
+      <div class="period-btns">
+        <button class="period-btn active" onclick="setPeriod('all', this)">全部</button>
+        <button class="period-btn" onclick="setPeriod('6m', this)">近6月</button>
+        <button class="period-btn" onclick="setPeriod('3m', this)">近3月</button>
+        <button class="period-btn" onclick="setPeriod('1m', this)">近1月</button>
+      </div>
+    </div>
+    <div id="kline-chart"></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">成交量（日线）</div>
+        <div class="chart-desc">__STOCK_VOL_DESC__</div>
+      </div>
+    </div>
+    <div id="volume-chart"></div>
+  </div>
+</div>
+
+<div class="footer">数据来源：Tushare · 仅供学习分析，不构成投资建议</div>
+
+<script>
+const RAW_DATA = __STOCK_DATA__;
+const ADJ_LABEL = "__STOCK_ADJ_LABEL__";
+
+let currentData = [];
+let kChart, vChart;
+
+function initCharts() {
+  kChart = echarts.init(document.getElementById('kline-chart'));
+  vChart = echarts.init(document.getElementById('volume-chart'));
+  window.addEventListener('resize', () => { kChart.resize(); vChart.resize(); });
+}
+
+function formatData(data) {
+  return {
+    dates: data.map(d => d.trade_date),
+    kline: data.map(d => [+d.open, +d.close, +d.low, +d.high]),
+    vol: data.map(d => (+d.vol / 100).toFixed(0)),
+    pct: data.map(d => +d.pct_chg)
+  };
+}
+
+function renderCharts(data) {
+  const { dates, kline, vol, pct } = formatData(data);
+  const upColor = '#e3302f';
+  const downColor = '#16a34a';
+
+  const klineOption = {
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'cross' },
+      formatter: (params) => {
+        const d = params[0];
+        if (!d) return '';
+        const [o, c, l, h] = d.data;
+        const change = c - o;
+        const color = change >= 0 ? upColor : downColor;
+        return `<b>${d.name}</b><br/>
+          开盘：${(+o).toFixed(2)}<br/>
+          收盘：<span style="color:${color};font-weight:500">${(+c).toFixed(2)}</span><br/>
+          最低：${(+l).toFixed(2)}<br/>
+          最高：${(+h).toFixed(2)}<br/>
+          涨跌：<span style="color:${color}">${change >= 0 ? '+' : ''}${change.toFixed(2)}</span>`;
+      }
+    },
+    grid: { left: 60, right: 20, top: 16, bottom: 60 },
+    xAxis: {
+      type: 'category',
+      data: dates,
+      axisLabel: { fontSize: 11, color: '#888', rotate: 30 },
+      axisLine: { lineStyle: { color: '#e0e0e0' } },
+      axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      scale: true,
+      splitLine: { lineStyle: { color: '#f0f0f0', type: 'dashed' } },
+      axisLabel: { fontSize: 11, color: '#888', formatter: v => v.toFixed(2) }
+    },
+    dataZoom: [
+      { type: 'inside', start: 0, end: 100 },
+      { type: 'slider', height: 24, bottom: 8, borderColor: '#e0e0e0', fillerColor: 'rgba(26,109,204,0.1)', handleStyle: { color: '#1a6dcc' } }
+    ],
+    series: [{
+      type: 'candlestick',
+      data: kline,
+      itemStyle: {
+        color: upColor, color0: downColor,
+        borderColor: upColor, borderColor0: downColor
+      }
+    }]
+  };
+
+  const volColors = vol.map((_, i) => pct[i] >= 0 ? upColor : downColor);
+  const volOption = {
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      formatter: params => {
+        const d = params[0];
+        if (!d) return '';
+        const v = +d.data;
+        return `<b>${d.name}</b><br/>成交量：${v} 万手`;
+      }
+    },
+    grid: { left: 60, right: 20, top: 12, bottom: 30 },
+    xAxis: {
+      type: 'category', data: dates,
+      axisLabel: { fontSize: 10, color: '#aaa', rotate: 30 },
+      axisLine: { lineStyle: { color: '#e0e0e0' } },
+      axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: '#f0f0f0', type: 'dashed' } },
+      axisLabel: { fontSize: 11, color: '#888' }
+    },
+    series: [{
+      type: 'bar',
+      data: vol.map((v, i) => ({ value: v, itemStyle: { color: volColors[i] } })),
+      barMaxWidth: 8
+    }]
+  };
+
+  kChart.setOption(klineOption);
+  vChart.setOption(volOption);
+}
+
+function setPeriod(p, btn) {
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const all = RAW_DATA;
+  if (p === 'all') { currentData = all; }
+  else {
+    const days = p === '6m' ? 126 : p === '3m' ? 63 : 21;
+    currentData = all.slice(-days);
+  }
+  renderCharts(currentData);
+}
+
+function updateMetrics(data) {
+  const last = data[data.length - 1];
+  const pct = +last.pct_chg;
+  const cls = pct >= 0 ? 'up' : 'down';
+  document.getElementById('m-close').textContent = (+last.close).toFixed(2);
+  document.getElementById('m-close').className = 'metric-value ' + cls;
+  document.getElementById('m-pct').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+  document.getElementById('m-pct').className = 'metric-sub ' + cls;
+  document.getElementById('m-high').textContent = Math.max(...data.map(d => +d.high)).toFixed(2);
+  document.getElementById('m-low').textContent = Math.min(...data.map(d => +d.low)).toFixed(2);
+  document.getElementById('m-vol').textContent = (+last.vol / 100).toFixed(1);
+  document.getElementById('m-days').textContent = data.length;
+  document.getElementById('data-range').textContent = `${data[0].trade_date} ~ ${last.trade_date} · ${ADJ_LABEL}`;
+  document.getElementById('update-time').textContent = '数据更新：' + new Date().toLocaleDateString('zh-CN');
+}
+
+initCharts();
+currentData = RAW_DATA;
+updateMetrics(currentData);
+renderCharts(currentData);
+</script>
+</body>
+</html>

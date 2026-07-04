@@ -1,0 +1,91 @@
+{
+  "api": {
+    "url": "http://api.tushare.pro",
+    "token_env": "TUSHARE_TOKEN",
+    "timeout": 30,
+    "retry_count": 3,
+    "retry_delay": 1.0,
+    "request_interval": 0.3,
+    "rate_limit_wait": 65
+  },
+  "adjust": {
+    "type": "qfq",
+    "fallback_to_raw": true
+  },
+  "time_range": {
+    "type": "relative",
+    "days": 1095
+  },
+  "fields": ["ts_code", "trade_date", "open", "high", "low", "close", "vol", "amount", "pct_chg"],
+  "stocks": [
+    {
+      "id": "zhongxin_a",
+      "name": "中芯国际",
+      "name_en": "SMIC",
+      "ts_code": "688981.SH",
+      "code_short": "688981",
+      "market": "A股",
+      "api_name": "daily",
+      "adj_api_name": "adj_factor",
+      "sector": "半导体",
+      "currency": "CNY"
+    },
+    {
+      "id": "zhongxin_hk",
+      "name": "中芯国际",
+      "name_en": "SMIC",
+      "ts_code": "00981.HK",
+      "code_short": "00981",
+      "market": "港股",
+      "api_name": "hk_daily",
+      "adj_api_name": "hk_daily_adj",
+      "sector": "半导体",
+      "currency": "HKD"
+    },
+    {
+      "id": "byd",
+      "name": "比亚迪",
+      "name_en": "BYD",
+      "ts_code": "002594.SZ",
+      "code_short": "002594",
+      "market": "A股",
+      "api_name": "daily",
+      "adj_api_name": "adj_factor",
+      "sector": "新能源汽车",
+      "currency": "CNY"
+    },
+    {
+      "id": "byd_hk",
+      "name": "比亚迪",
+      "name_en": "BYD",
+      "ts_code": "01211.HK",
+      "code_short": "01211",
+      "market": "港股",
+      "api_name": "hk_daily",
+      "adj_api_name": "hk_daily_adj",
+      "sector": "新能源汽车",
+      "currency": "HKD"
+    },
+    {
+      "id": "changjiang_power",
+      "name": "长江电力",
+      "name_en": "China Yangtze Power",
+      "ts_code": "600900.SH",
+      "code_short": "600900",
+      "market": "A股",
+      "api_name": "daily",
+      "adj_api_name": "adj_factor",
+      "sector": "电力",
+      "currency": "CNY"
+    }
+  ],
+  "output": {
+    "data_dir": "data",
+    "html_dir": "panels",
+    "csv_suffix": "_data.csv",
+    "json_suffix": "_data.json",
+    "html_suffix": ".html",
+    "combined_html": "多股对比面板.html",
+    "file_name_pattern": "{id}_{code_short}"
+  }
+}

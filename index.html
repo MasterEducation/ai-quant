@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Quant Lab - 量化分析实验室</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f5f5f7; color: #1d1d1f; }
+  .hero { background: #fff; border-bottom: 0.5px solid #e0e0e0; padding: 48px 24px; text-align: center; }
+  .hero h1 { font-size: 32px; font-weight: 500; margin-bottom: 8px; }
+  .hero p { font-size: 15px; color: #666; max-width: 520px; margin: 0 auto 28px; }
+  .btn { display: inline-block; background: #1a6dcc; color: #fff; border-radius: 8px; padding: 10px 24px; font-size: 14px; text-decoration: none; margin: 0 6px; }
+  .btn-outline { background: transparent; color: #1a6dcc; border: 1px solid #1a6dcc; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; max-width: 960px; margin: 32px auto; padding: 0 24px; }
+  .card { background: #fff; border-radius: 12px; border: 0.5px solid #e0e0e0; padding: 20px 22px; transition: box-shadow 0.2s; }
+  .card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  .card-tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; margin-bottom: 8px; }
+  .tag-tool { background: #e8f0fe; color: #185FA5; }
+  .tag-panel { background: #fef3e8; color: #BA7517; }
+  .tag-lab { background: #e8f8ee; color: #16a34a; }
+  .card h3 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .card p { font-size: 13px; color: #888; line-height: 1.6; }
+  .card a { display: inline-block; margin-top: 14px; font-size: 13px; color: #1a6dcc; text-decoration: none; }
+  .card a:hover { text-decoration: underline; }
+  .section-title { max-width: 960px; margin: 32px auto 0; padding: 0 24px; font-size: 18px; font-weight: 600; color: #1d1d1f; }
+  .footer { text-align: center; color: #bbb; font-size: 12px; padding: 32px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1>AI Quant Lab</h1>
+  <p>基于 Tushare 数据源的量化分析实验室 — A股/港股 K线面板、多股对比、技术指标交互分析</p>
+  <a class="btn" href="task02_indicator_lab/指标交互分析工具.html">打开指标交互工具</a>
+  <a class="btn btn-outline" href="多股对比面板.html">多股对比面板</a>
+</div>
+
+<div class="section-title">交互工具</div>
+<div class="cards">
+  <div class="card">
+    <span class="card-tag tag-tool">交互工具</span>
+    <h3>技术指标交互分析工具</h3>
+    <p>RSI、MACD、布林带、ATR 四大指标参数可调实时重绘。支持4只股票切换、时间范围筛选、K线主图联动。</p>
+    <a href="task02_indicator_lab/指标交互分析工具.html">打开工具 →</a>
+  </div>
+  <div class="card">
+    <span class="card-tag tag-tool">对比面板</span>
+    <h3>多股对比面板</h3>
+    <p>中芯国际(A+H)、比亚迪、长江电力归一化走势对比，含个股切换和详细数据表格。</p>
+    <a href="多股对比面板.html">打开对比面板 →</a>
+  </div>
+</div>
+
+<div class="section-title">个股面板</div>
+<div class="cards">
+  <div class="card">
+    <span class="card-tag tag-panel">个股面板</span>
+    <h3>中芯国际（688981.SH）</h3>
+    <p>A股科创板 · 半导体 · 近三年日线 K线图 + 成交量（前复权）</p>
+    <a href="panels/中芯国际_688981SH.html">打开面板 →</a>
+  </div>
+  <div class="card">
+    <span class="card-tag tag-panel">个股面板</span>
+    <h3>中芯国际（00981.HK）</h3>
+    <p>港股 · 半导体 · 日线 K线图 + 成交量</p>
+    <a href="panels/中芯国际_00981HK.html">打开面板 →</a>
+  </div>
+  <div class="card">
+    <span class="card-tag tag-panel">个股面板</span>
+    <h3>比亚迪（002594.SZ）</h3>
+    <p>A股 · 新能源汽车 · 近三年日线 K线图 + 成交量（前复权）</p>
+    <a href="panels/比亚迪_002594SZ.html">打开面板 →</a>
+  </div>
+  <div class="card">
+    <span class="card-tag tag-panel">个股面板</span>
+    <h3>长江电力（600900.SH）</h3>
+    <p>A股 · 电力 · 近三年日线 K线图 + 成交量（前复权）</p>
+    <a href="panels/长江电力_600900SH.html">打开面板 →</a>
+  </div>
+</div>
+
+<div class="section-title">分析实验室</div>
+<div class="cards">
+  <div class="card">
+    <span class="card-tag tag-lab">Notebook</span>
+    <h3>技术指标分析 Notebook</h3>
+    <p>中芯国际港股 RSI/MACD/布林带/ATR 四大指标计算过程与可视化，pandas + matplotlib 实现。</p>
+    <a href="task02_indicator_lab/技术指标分析.ipynb">查看 Notebook →</a>
+  </div>
+  <div class="card">
+    <span class="card-tag tag-lab">数据规范</span>
+    <h3>项目说明</h3>
+    <p>使用 Python + Tushare 获取数据，ECharts 可视化，纯静态 HTML 部署。通过 stock_data_spec.json 配置驱动批量取数，支持前复权/后复权。</p>
+    <a href="README.md">阅读文档 →</a>
+  </div>
+</div>
+
+<div class="footer">
+  AI Quant Lab · 数据来源 Tushare Pro · 仅供学习分析，不构成投资建议<br>
+  技术栈：Python / Pandas / ECharts 5 / Jupyter Notebook
+</div>
+</body>
+</html>
